@@ -53,8 +53,12 @@ export async function runMarketScheduler({
       }
       log(JSON.stringify({ emailDelivery: delivery.counts, pending: delivery.pending, needsReview: delivery.needsReview }));
       if (delivery.pending === 0) {
-        if (delivery.needsReview > 0) throw new Error("Some market emails require delivery review; they were not resent.");
-        return;
+        // Held deliveries are shown in HomeCheck. They are not a scheduler
+        // failure, so they must not trigger GitHub "Run failed" emails.
+        if (delivery.needsReview > 0) {
+          log("::warning::Some market emails are held for delivery review in HomeCheck; they were not resent.");
+        }
+        return delivery;
       }
       await delay(15_000);
     }
